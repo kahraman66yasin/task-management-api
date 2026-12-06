@@ -24,9 +24,9 @@ Every task also has to meet the standing bar: tests written first, `./gradlew bu
 **Description:** Add `V1__create_projects.sql` and the `project` feature package (entity with `@Version`, repository, service, controller, records), plus the `common` error handling that maps errors to `ProblemDetail`.
 
 **Acceptance criteria:**
-- [ ] `POST /api/v1/projects` returns `201` with a `Location` header. An invalid body returns `400` with field errors. A duplicate `key` returns `409`.
-- [ ] `GET /api/v1/projects/{id}` returns `200`, or `404` as a `ProblemDetail`.
-- [ ] `key` is validated as 2–10 uppercase letters.
+- [x] `POST /api/v1/projects` returns `201` with a `Location` header. An invalid body returns `400` with field errors. A duplicate `key` returns `409`.
+- [x] `GET /api/v1/projects/{id}` returns `200`, or `404` as a `ProblemDetail`.
+- [x] `key` is validated as 2–10 uppercase letters.
 
 **Verification:** web-slice `ProjectControllerTest`, `ProjectApiIT`; `./gradlew build`
 **Dependencies:** T1
