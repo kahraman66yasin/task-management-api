@@ -208,3 +208,11 @@ version as production.
 - **Test first.** Every behaviour is pinned by a test before or alongside the implementation.
 
 See [`SPEC.md`](SPEC.md) for the complete set of decisions, boundaries and the roadmap.
+
+## Contributing
+
+Development is issue-driven and goes through pull requests. Each task has its own GitHub Issue and
+its own branch named `<type>/<issue-number>-<short-description>`, where `<type>` is `feat`, `fix` or
+`chore` (e.g. `feat/123-short-description`). It is merged by a human
+reviewer through a pull request that closes the issue. Nothing is pushed directly to `main`. The
+full rules are in [`CLAUDE.md`](CLAUDE.md), and the templates are in [`.github/`](.github/).

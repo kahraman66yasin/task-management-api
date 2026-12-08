@@ -1,6 +1,6 @@
 # Spec: TaskHub — V1
 
-Status: approved · Last updated: 2026-12-06
+Status: approved · Last updated: 2026-12-08
 
 TaskHub is a team task-management backend. Teams create **projects**, add **members** with
 per-project roles, and track **tasks** through a simple workflow. Users get notified in real time
@@ -212,13 +212,14 @@ Rules:
 - Validate all input at the edges (Bean Validation on REST, explicit checks on gRPC messages).
 - Return `ProblemDetail` for REST errors and correct gRPC status codes for RPC errors.
 - Update this spec first when a decision changes. Record significant decisions as ADRs in `docs/adr/`.
+- Deliver every change through its own GitHub Issue, a feature branch named `<type>/<issue-number>-<short-description>`, where `<type>` is `feat`, `fix` or `chore` (e.g. `feat/123-short-description`), and a pull request, as described in `CLAUDE.md`. Pushing the issue's own feature branch is allowed.
 
 **Ask first**
 - Adding any dependency that isn't listed in §2.
 - Changing a proto in a way `buf breaking` flags.
 - Changing module boundaries, the capability map, or the authorization matrix.
 - Changing CI permissions, secrets, or branch protection. Creating cluster-wide Kubernetes resources outside `deploy/`.
-- Pushing to a remote or creating the GitHub repo.
+- Creating the GitHub repo, or pushing anything other than the current issue's feature branch.
 
 **Never**
 - Commit secrets or private keys. JWT keys and DB passwords are generated locally, git-ignored, or SOPS-encrypted.
@@ -227,6 +228,7 @@ Rules:
 - Log passwords, tokens or full `Authorization` headers.
 - Skip, disable, or delete failing tests to get to green. Never lower the coverage gate.
 - Substitute H2 for PostgreSQL.
+- Push directly to `main`, merge your own pull request, or rewrite Git history that has been pushed.
 
 ---
 
