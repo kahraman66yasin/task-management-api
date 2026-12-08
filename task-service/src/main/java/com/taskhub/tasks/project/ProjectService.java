@@ -1,6 +1,8 @@
 package com.taskhub.tasks.project;
 
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,5 +35,19 @@ class ProjectService {
 
     ProjectResponse get(UUID id) {
         return projects.findById(id).map(ProjectResponse::from).orElseThrow(() -> new ProjectNotFoundException(id));
+    }
+
+    Page<ProjectResponse> list(Pageable pageable) {
+        throw new UnsupportedOperationException("Issue #3: not implemented yet");
+    }
+
+    @Transactional
+    ProjectResponse update(UUID id, UpdateProjectRequest request) {
+        throw new UnsupportedOperationException("Issue #3: not implemented yet");
+    }
+
+    @Transactional
+    void delete(UUID id) {
+        throw new UnsupportedOperationException("Issue #3: not implemented yet");
     }
 }
