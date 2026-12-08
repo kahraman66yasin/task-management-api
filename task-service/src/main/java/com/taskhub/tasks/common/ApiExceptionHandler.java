@@ -6,6 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -37,6 +38,21 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     ProblemDetail handleConflict(ConflictException ex) {
         return problem(HttpStatus.CONFLICT, "conflict", "Conflict", ex.getMessage());
+    }
+
+    /**
+     * A concurrent update won the race between the service's version check and the database write. Covers
+     * {@code ObjectOptimisticLockingFailureException}, the subtype Spring's JPA support raises. Same response as a
+     * stale version detected up front; the exception message (entity and id internals) is not returned.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleOptimisticLockingFailure(OptimisticLockingFailureException ex) {
+        log.info("Optimistic locking failure: {}", ex.getMessage());
+        return problem(
+                HttpStatus.CONFLICT,
+                "conflict",
+                "Conflict",
+                "The resource was modified by another request. Reload it and retry with the current version.");
     }
 
     /**

@@ -10,6 +10,14 @@ spring:
       ddl-auto: validate
   flyway:
     locations: classpath:db/migration
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        # Larger requested sizes are capped to this value, not rejected (Boot's default would be 2000).
+        max-page-size: 100
+        # Serialize pages as Spring Data's PagedModel: { "content": [...], "page": { size, number, ... } }.
+        serialization-mode: via-dto
   docker:
     compose:
       # bootRun runs from task-service/; the compose file lives at the repo root.

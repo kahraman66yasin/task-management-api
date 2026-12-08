@@ -54,6 +54,20 @@ public class Project {
         this.description = description;
     }
 
+    /**
+     * Applies a partial update: {@code null} leaves a field unchanged and an empty description clears it. The key
+     * is immutable. Assigning an equal value does not make the entity dirty, so a no-op update keeps
+     * {@code version} and {@code updatedAt}.
+     */
+    void update(String newName, String newDescription) {
+        if (newName != null) {
+            name = newName;
+        }
+        if (newDescription != null) {
+            description = newDescription.isEmpty() ? null : newDescription;
+        }
+    }
+
     @PrePersist
     void onCreate() {
         createdAt = Instant.now();

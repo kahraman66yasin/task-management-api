@@ -38,13 +38,15 @@ Every task also has to meet the standing bar: tests written first, `./gradlew bu
 **Description:** Paged `GET /api/v1/projects` in the `PagedModel` shape, `PATCH` with optimistic locking, and `DELETE`.
 
 **Acceptance criteria:**
-- [ ] The list respects `page`/`size`, defaults to size 20 and caps it at 100, and returns `{content, page{number,size,totalElements,totalPages}}`.
-- [ ] PATCH with a stale `version` returns `409`. PATCH applies only the fields that are present.
-- [ ] DELETE returns `204`, and a later GET returns `404`.
+- [x] The list respects `page`/`size`, defaults to size 20 and caps it at 100, and returns `{content, page{number,size,totalElements,totalPages}}`.
+- [x] PATCH with a stale `version` returns `409`. PATCH applies only the fields that are present.
+- [x] DELETE returns `204`, and a later GET returns `404`.
 
-**Verification:** `ProjectApiIT`; `./gradlew build`
+Delivered through issue #3, which holds the detailed acceptance criteria (fixed list order, immutable key, PATCH null rules, concurrent updates).
+
+**Verification:** `ProjectApiIT`, `ProjectConcurrencyIT`; `./gradlew build`
 **Dependencies:** T2
-**Files:** `project/*`, `common/WebConfig.java`, tests
+**Files:** `project/*`, `common/ApiExceptionHandler.java`, `application.yaml` (paging settings; no `WebConfig.java` needed), tests
 **Scope:** S–M
 
 ### Checkpoint A: Projects complete

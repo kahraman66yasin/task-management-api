@@ -255,14 +255,20 @@ tasks, persisted in PostgreSQL with schema managed by Flyway. This session has n
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/api/v1/projects` | `201` + `Location`; `key` must be 2–10 uppercase letters and unique (`409` on duplicate) |
-| GET | `/api/v1/projects` | paged |
-| GET / PATCH / DELETE | `/api/v1/projects/{id}` | PATCH carries `version`; DELETE cascades tasks, `204` |
+| GET | `/api/v1/projects` | paged: `page` (default 0), `size` (default 20, max 100; larger values are capped); fixed order, see below |
+| GET / PATCH / DELETE | `/api/v1/projects/{id}` | PATCH carries `version` and changes `name` and/or `description` only; DELETE cascades tasks, `204` |
 | POST | `/api/v1/projects/{projectId}/tasks` | `201`, status starts at `TODO` |
 | GET | `/api/v1/projects/{projectId}/tasks` | filters `status`, `priority`, `dueBefore`; `page` (default 0), `size` (default 20, max 100), `sort` (`createdAt`, `dueDate`, `priority`) |
 | GET / PATCH / DELETE | `/api/v1/tasks/{id}` | PATCH can change title, description, priority, dueDate, status |
 | GET | `/api/v1/tasks/by-key/{key}` | e.g. `TH-42` |
 
 Paged response shape: `{ "content": [...], "page": { "number", "size", "totalElements", "totalPages" } }`.
+
+**Project rules** (decided in #3):
+- The project `key` is immutable. PATCH ignores a `key` property in the body, and the stored key never changes.
+- PATCH is a partial update. A missing or `null` field means "unchanged". An empty `description` (`""`) clears it: it is stored as `NULL` and returned as `null`. If sent, `name` must not be blank and must be at most 100 characters; `description` must be at most 10,000 characters.
+- `version` is required in every PATCH and is checked first. A mismatch returns `409` even if no fields are sent. A PATCH that changes nothing leaves `version` and `updatedAt` unchanged. Two concurrent PATCH requests with the same `version` give one `200` and one `409`.
+- The project list has a fixed order: `createdAt` ascending, then `id` ascending. A `sort` parameter is ignored.
 
 **Status transitions:** forward one step at a time (`TODO→IN_PROGRESS→IN_REVIEW→DONE`), back any number of steps, or `DONE→TODO` to reopen. Any other change returns `409` with type `/problems/invalid-status-transition`.
 
