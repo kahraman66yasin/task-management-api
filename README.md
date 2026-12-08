@@ -22,7 +22,7 @@ The full specification lives in [`SPEC.md`](SPEC.md); the current session's plan
 
 - [x] Task 1 — Build bootstrap (Gradle multi-project, Java 25 toolchain, Testcontainers, health probes)
 - [x] Task 2 — Create and get projects
-- [ ] Task 3 — List, update and delete projects
+- [x] Task 3 — List, update and delete projects
 - [ ] Task 4 — Create and get tasks (with `KEY-n` numbering)
 - [ ] Task 5 — List tasks with filters, paging and sorting
 - [ ] Task 6 — Update tasks, status transitions, delete
@@ -83,7 +83,10 @@ Base path: `/api/v1`. All request and response bodies are JSON.
 | Method | Path | Description | Success |
 |---|---|---|---|
 | `POST` | `/api/v1/projects` | Create a project | `201 Created` + `Location` header |
+| `GET` | `/api/v1/projects` | List projects, paged | `200 OK` |
 | `GET` | `/api/v1/projects/{id}` | Get a project by id | `200 OK` |
+| `PATCH` | `/api/v1/projects/{id}` | Change name and/or description | `200 OK` |
+| `DELETE` | `/api/v1/projects/{id}` | Delete a project | `204 No Content` |
 
 ### Create a project
 
@@ -124,6 +127,60 @@ which keeps database index inserts efficient. `version` supports optimistic lock
 curl localhost:8080/api/v1/projects/01a24d1f-b133-7ea4-b7c3-c389259bd5a4
 ```
 
+### List projects
+
+```bash
+curl "localhost:8080/api/v1/projects?page=0&size=20"
+```
+
+```json
+{
+  "content": [
+    {
+      "id": "01a24d1f-b133-7ea4-b7c3-c389259bd5a4",
+      "key": "TH",
+      "name": "TaskHub",
+      "description": "Team task tracking",
+      "createdAt": "2026-12-06T20:50:52.342293100Z",
+      "updatedAt": "2026-12-06T20:50:52.342293100Z",
+      "version": 0
+    }
+  ],
+  "page": { "size": 20, "number": 0, "totalElements": 1, "totalPages": 1 }
+}
+```
+
+- `page` starts at 0. `size` defaults to 20, and values above 100 are capped at 100.
+- The order is fixed: oldest project first (`createdAt` ascending, then `id`). A `sort` parameter is ignored.
+
+### Update a project
+
+```bash
+curl -X PATCH localhost:8080/api/v1/projects/01a24d1f-b133-7ea4-b7c3-c389259bd5a4 \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "TaskHub API", "version": 0}'
+```
+
+PATCH changes only the fields you send:
+
+| Field | Rules |
+|---|---|
+| `version` | Required. Must equal the project's current `version`, otherwise `409 Conflict`. |
+| `name` | Optional. If sent: not blank, max 100 characters. |
+| `description` | Optional. If sent: max 10,000 characters. `""` clears the description (returned as `null`). |
+
+- A missing or `null` field is left unchanged.
+- `key` can't be changed. A `key` in the body is ignored.
+- A successful change increases `version` by 1. A PATCH that changes nothing keeps `version` and `updatedAt` as they were.
+- If two clients update the same `version` at the same time, one gets `200` and the other `409`. The loser should reload the project and retry with the new `version`.
+
+### Delete a project
+
+```bash
+curl -i -X DELETE localhost:8080/api/v1/projects/01a24d1f-b133-7ea4-b7c3-c389259bd5a4
+# HTTP/1.1 204
+```
+
 ### Errors
 
 Every error is returned as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Detail with
@@ -134,7 +191,7 @@ Every error is returned as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
 | `400` | `/problems/validation` | Invalid request fields — see `errors` |
 | `400` | *(none)* | Malformed JSON, or a path id that is not a UUID |
 | `404` | `/problems/not-found` | The resource does not exist |
-| `409` | `/problems/conflict` | E.g. a project with the same `key` already exists |
+| `409` | `/problems/conflict` | A project with the same `key` already exists, or a PATCH sent a stale `version` |
 
 Validation error example:
 

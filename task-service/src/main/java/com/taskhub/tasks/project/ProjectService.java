@@ -2,7 +2,9 @@ package com.taskhub.tasks.project;
 
 import java.util.UUID;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 class ProjectService {
+
+    /** Server-defined list order (SPEC.md): oldest first, id as tie-break. Clients cannot change it. */
+    private static final Sort FIXED_ORDER = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
 
     private final ProjectRepository projects;
 
@@ -37,17 +42,33 @@ class ProjectService {
         return projects.findById(id).map(ProjectResponse::from).orElseThrow(() -> new ProjectNotFoundException(id));
     }
 
+    /** Keeps only the client's page number and size; the order is always {@link #FIXED_ORDER}. */
     Page<ProjectResponse> list(Pageable pageable) {
-        throw new UnsupportedOperationException("Issue #3: not implemented yet");
+        Pageable fixedOrder = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), FIXED_ORDER);
+        return projects.findAll(fixedOrder).map(ProjectResponse::from);
     }
 
+    /**
+     * The version check runs before any field is applied, so a stale request changes nothing, even one without
+     * fields. If another transaction commits between this check and the flush, Hibernate's {@code @Version} check
+     * fails the UPDATE and Spring raises an {@code OptimisticLockingFailureException}, which the API maps to 409.
+     * Flushing here, rather than at commit, makes the response carry the new {@code version} and
+     * {@code updatedAt}.
+     */
     @Transactional
     ProjectResponse update(UUID id, UpdateProjectRequest request) {
-        throw new UnsupportedOperationException("Issue #3: not implemented yet");
+        Project project = projects.findById(id).orElseThrow(() -> new ProjectNotFoundException(id));
+        if (project.getVersion() != request.version()) {
+            throw new StaleProjectVersionException(id, request.version(), project.getVersion());
+        }
+        project.update(request.name(), request.description());
+        projects.flush();
+        return ProjectResponse.from(project);
     }
 
     @Transactional
     void delete(UUID id) {
-        throw new UnsupportedOperationException("Issue #3: not implemented yet");
+        Project project = projects.findById(id).orElseThrow(() -> new ProjectNotFoundException(id));
+        projects.delete(project);
     }
 }
